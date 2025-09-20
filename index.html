@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Surprise Birthday</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body,#app{height:100%}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial;background:#0b1020;color:#fff;overflow:hidden}
+    .section{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:20px;text-align:center}
+    .hidden{display:none}
+    .hero{z-index:2}
+    .title{font-size:clamp(28px,6vw,56px);letter-spacing:3px;margin-bottom:18px;line-height:1}
+    .subtitle{opacity:0.9;margin-bottom:20px}
+    .start-btn{background:linear-gradient(90deg,#ff7a18,#af002d);border:none;padding:14px 28px;border-radius:12px;font-weight:700;font-size:18px;cursor:pointer;box-shadow:0 8px 30px rgba(175,0,45,0.25)}
+    .card{background:#111;padding:30px 25px;border-radius:20px;box-shadow:0 8px 30px rgba(0,0,0,0.5);max-width:90%;margin-bottom:20px;font-size:20px}
+    .controls{display:flex;gap:12px;justify-content:center;margin-top:12px}
+    .icon-btn{background:transparent;border:1px solid rgba(255,255,255,0.2);padding:8px 14px;border-radius:10px;color:#fff;cursor:pointer}
+    .cake-wrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+    .cake{width:300px;height:200px;border-radius:18px;background:linear-gradient(#f9c1a3,#f19e7a);position:relative;display:flex;align-items:center;justify-content:center}
+    .candle{position:absolute;top:-34px;left:50%;transform:translateX(-50%);width:14px;height:36px;background:#fff;border-radius:6px}
+    .flame{position:absolute;top:-14px;left:50%;transform:translateX(-50%);width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#ffd05b,#ff6b6b)}
+    .slice{position:absolute;right:-10px;bottom:0;width:60px;height:120%;background:rgba(0,0,0,0.06);transform-origin:left bottom;border-radius:4px}
+    .cut-btn{background:linear-gradient(90deg,#7ee8fa,#80ff72);border:none;padding:12px 18px;border-radius:10px;font-weight:700;cursor:pointer}
+    .finale{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+    .huge{font-size:clamp(28px,6vw,72px);font-weight:900;text-transform:uppercase;letter-spacing:2px}
+    .from{font-size:22px;opacity:0.95}
+    @media (max-width:480px){.title{font-size:26px}.cake{width:220px;height:160px}}
+  </style>
+</head>
+<body>
+
+  <!-- Landing -->
+  <div id="landing" class="section hero">
+    <div class="title">🎉 Happy Birthday, <span id="friend-name">Jiya</span>! 🎉</div>
+    <div class="subtitle">Tap to start the surprise</div>
+    <button id="start-btn" class="start-btn">Tap to Start</button>
+  </div>
+
+  <!-- Cards Gallery -->
+  <div id="gallery" class="section hidden">
+    <div class="card" id="card-content">Loading...</div>
+    <div class="controls">
+      <button id="prev-btn" class="icon-btn">◀ Prev</button>
+      <button id="next-btn" class="icon-btn">Next ▶</button>
+      <button id="to-cake" class="icon-btn">Go to Cake</button>
+    </div>
+    <div id="card-caption" style="margin-top:8px;opacity:0.8"></div>
+  </div>
+
+  <!-- Cake Section -->
+  <div id="cake" class="section hidden">
+    <div class="cake-wrap">
+      <div class="cake" id="cake-visual">
+        <div class="slice" id="cake-slice" style="transform: rotate(0deg);"></div>
+        <div class="candle"></div>
+        <div class="flame"></div>
+      </div>
+      <div>Make a wish & cut the cake!</div>
+      <button id="cut-btn" class="cut-btn">Cut the Cake</button>
+    </div>
+  </div>
+
+  <!-- Finale Section -->
+  <div id="finale" class="section hidden">
+    <div class="finale">
+      <div class="huge" id="final-text">HUGE HAPPY BIRTHDAY!</div>
+      <div class="from">From <span id="from-name">Pavan ❤</span></div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+  <script>
+    // ----- CONFIG -----
+    const FRIEND_NAME = "Jiya";
+    const FROM_NAME = "Pavan ❤";
+
+    const CARDS = [
+      "🎂 May your day be filled with endless joy and laughter!",
+      "🌟 You shine brighter than all the stars in the sky.",
+      "🎶 Keep dancing, smiling, and spreading happiness always.",
+      "💌 Wishing you health, success, and unlimited cake!",
+      "✨ Today is yours, celebrate like never before!",
+      "🍫 Sweetest wishes for the sweetest soul!"
+    ];
+
+    // ----- DOM -----
+    const landing = document.getElementById('landing');
+    const gallery = document.getElementById('gallery');
+    const cake = document.getElementById('cake');
+    const finale = document.getElementById('finale');
+
+    const startBtn = document.getElementById('start-btn');
+    const cardContent = document.getElementById('card-content');
+    const cardCaption = document.getElementById('card-caption');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const toCakeBtn = document.getElementById('to-cake');
+    const cakeSlice = document.getElementById('cake-slice');
+    const finalText = document.getElementById('final-text');
+
+    document.getElementById('friend-name').innerText = FRIEND_NAME;
+    document.getElementById('from-name').innerText = FROM_NAME;
+
+    // ----- Gallery Logic -----
+    let idx = 0;
+    function showCard(i){
+      idx = (i + CARDS.length) % CARDS.length;
+      cardContent.innerText = CARDS[idx];
+      cardCaption.innerText = "Card " + (idx+1) + " of " + CARDS.length;
+    }
+
+    startBtn.addEventListener('click', ()=>{
+      landing.classList.add('hidden');
+      gallery.classList.remove('hidden');
+      showCard(0);
+    });
+
+    prevBtn.onclick = ()=>showCard(idx-1);
+    nextBtn.onclick = ()=>showCard(idx+1);
+    toCakeBtn.onclick = ()=>{
+      gallery.classList.add('hidden');
+      cake.classList.remove('hidden');
+      triggerConfettiBurst();
+    };
+
+    // ----- Cake Cut -----
+    document.getElementById('cut-btn').addEventListener('click', ()=>{
+      cakeSlice.style.transition = 'transform 900ms cubic-bezier(.2,.9,.3,1)';
+      cakeSlice.style.transform = 'rotate(-35deg) translateX(-6px)';
+      setTimeout(()=>{
+        document.querySelector('.flame').style.transform='scale(0)';
+        triggerConfettiBurst();
+      },600);
+      setTimeout(()=>{
+        cake.classList.add('hidden');
+        finale.classList.remove('hidden');
+        bigFinale();
+      },1600);
+    });
+
+    // ----- Confetti -----
+    function triggerConfettiBurst(){ confetti({particleCount:80, spread:130, origin:{y:0.6}}); }
+    function bigFinale(){
+      finalText.style.transform='scale(.6)'; finalText.style.opacity=0;
+      setTimeout(()=>{
+        finalText.style.transition='all 700ms cubic-bezier(.2,.9,.3,1)';
+        finalText.style.transform='scale(1)';
+        finalText.style.opacity=1;
+      },100);
+      let t=0;
+      const interval = setInterval(()=>{
+        confetti({particleCount:120,spread:160,origin:{x:Math.random(),y:Math.random()*0.6}});
+        t++;
+        if(t>8) clearInterval(interval);
+      },350);
+    }
+  </script>
+
+</body>
+</html>
